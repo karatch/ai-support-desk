@@ -10,6 +10,11 @@ from app.llm.client import LLMClient, Message
 from app.llm.errors import LLMClientError
 from app.prompts.support_chat import SUPPORT_CHAT_PROMPT
 
+from app.conversation_summary_service import (
+    ConversationSummaryError,
+    ConversationSummaryService,
+)
+
 
 CHAT_INSTRUCTION = SUPPORT_CHAT_PROMPT.render()
 
@@ -26,6 +31,8 @@ class ChatReply:
     context_history_messages: int
     removed_history_messages: int
     estimated_prompt_tokens: int
+    summary_updated: bool
+    has_summary: bool
     model: str
     prompt_id: str
     prompt_version: str
@@ -39,6 +46,7 @@ class ChatReply:
 @dataclass
 class ChatSession:
     messages: list[Message] = field(default_factory=list)
+    summary: str | None = None
     lock: Lock = field(default_factory=Lock)
 
 
