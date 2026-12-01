@@ -163,6 +163,8 @@ class ChatService:
             context_history_messages=prepared.context_history_messages,
             removed_history_messages=prepared.removed_history_messages,
             estimated_prompt_tokens=prepared.estimated_tokens,
+            summary_updated=summary_updated,
+            has_summary=session.summary is not None,
             model=llm_result.model,
             prompt_id=SUPPORT_CHAT_PROMPT.prompt_id,
             prompt_version=SUPPORT_CHAT_PROMPT.version,
@@ -184,6 +186,7 @@ class ChatService:
 
         with session.lock:
             session.messages.clear()
+            session.summary = None
 
     def _get_or_create_session(
         self,
