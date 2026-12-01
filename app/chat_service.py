@@ -222,6 +222,22 @@ class ChatService:
         }
 
     @staticmethod
+    def _build_summary_message(
+        summary: str | None,
+    ) -> Message | None:
+        if summary is None:
+            return None
+
+        return {
+            "role": "user",
+            "content": (
+                "<conversation_summary>\n"
+                f"{summary}\n"
+                "</conversation_summary>"
+            ),
+        }
+
+    @staticmethod
     def _validate_reply(reply: str | None) -> str:
         if reply is None:
             raise ChatServiceError("Модель не вернула текст ответа.")
