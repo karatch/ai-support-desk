@@ -1,3 +1,6 @@
+from collections.abc import Generator
+from time import monotonic
+
 from dataclasses import dataclass
 
 from openai import OpenAI
@@ -9,6 +12,7 @@ import openai
 from app.llm.errors import (
     LLMAccessError,
     LLMBalanceError,
+    LLMClientError,
     LLMConnectionError,
     LLMProviderError,
     LLMRateLimitError,
@@ -29,6 +33,24 @@ class LLMResult:
     completion_tokens: int | None
     total_tokens: int | None
     response_id: str
+
+
+@dataclass(frozen=True)
+class LLMTextDelta:
+    text: str
+
+
+@dataclass(frozen=True)
+class LLMStreamCompleted:
+    model: str
+    finish_reason: str | None
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    total_tokens: int | None
+    response_id: str
+
+
+LLMStreamEvent = LLMTextDelta | LLMStreamCompleted
 
 
 class LLMClient:
