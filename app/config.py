@@ -38,6 +38,11 @@ class Settings(BaseSettings):
         gt=0.0,
         validation_alias="REQUEST_TIMEOUT_SECONDS",
     )
+    stream_timeout_seconds: float = Field(
+        default=60.0,
+        gt=0.0,
+        validation_alias="STREAM_TIMEOUT_SECONDS",
+    )
     max_retries: int = Field(
         default=2,
         le=5,
