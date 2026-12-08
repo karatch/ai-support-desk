@@ -28,3 +28,18 @@ class ChatEvalCase:
     description: str
     turns: tuple[EvalTurn, ...]
     manual_review: str
+
+
+@dataclass(frozen=True)
+class TurnEvalResult:
+    case_id: str
+    turn_number: int
+    user_text: str
+    assistant_text: str | None
+    error: str | None
+    passed: bool
+    failures: tuple[str, ...]
+    prompt_version: str | None
+    history_messages: int | None
+    summary_updated: bool | None
+    has_summary: bool | None
