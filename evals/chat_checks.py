@@ -129,3 +129,11 @@ def run_case(
             print(f"- {failure}")
 
     return results
+
+def run_suite(chat_service: ChatService) -> list[TurnEvalResult]:
+    results: list[TurnEvalResult] = []
+
+    for case in CHAT_EVAL_CASES:
+        results.extend(run_case(chat_service, case))
+
+    return results
