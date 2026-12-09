@@ -21,6 +21,10 @@ class EvalTurn:
     user_text: str
     expectation: TurnExpectation = TurnExpectation()
 
+    def __post__init__(self):
+        if not isinstance(self.user_text, str):
+            raise ValueError("user_text должен быть строкой")
+
 
 @dataclass(frozen=True)
 class ChatEvalCase:
@@ -28,6 +32,12 @@ class ChatEvalCase:
     description: str
     turns: tuple[EvalTurn, ...]
     manual_review: str
+
+    def __post__init__(self):
+        if not isinstance(self.description, str):
+            raise ValueError("description должен быть строкой")
+        if not isinstance(self.manual_review, str):
+            raise ValueError("manual_review должен быть строкой")
 
 
 @dataclass(frozen=True)
