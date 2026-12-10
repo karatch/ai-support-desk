@@ -38,3 +38,35 @@ def build_chat_service(
         summary_service=summary_service,
         prompt=prompt,
     )
+
+def save_report(
+    settings: Settings,
+    prompt: PromptTemplate,
+    results: list[TurnEvalResult],
+) -> Path:
+    created_at = datetime.now(timezone.utc)
+    timestamp = created_at.strftime("%Y%m%dT%H%M%SZ")
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+
+    report = {
+        "created_at": created_at.isoformat(),
+        "model": settings.model,
+        "temperature": settings.temperature,
+        "max_output_tokens": settings.max_output_tokens,
+        "chat_input_token_budget": settings.chat_input_token_budget,
+        "prompt": {
+            "prompt_id": prompt.prompt_id,
+            "version": prompt.version,
+            "body": prompt.body,
+        },
+        "results": [asdict(result) for result in results],
+    }
+
+    report_path = RESULTS_DIR / (
+        f"{prompt.prompt_id}-{prompt.version}-{timestamp}.json"
+    )
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return report_path
