@@ -70,3 +70,65 @@ def save_report(
         encoding="utf-8",
     )
     return report_path
+
+
+def count_passed_cases(
+    results: list[TurnEvalResult],
+) -> tuple[int, int]:
+    case_statuses: dict[str, bool] = {}
+
+    for result in results:
+        previous_status = case_statuses.get(result.case_id, True)
+        case_statuses[result.case_id] = previous_status and result.passed
+
+    passed = sum(case_statuses.values())
+    return passed, len(case_statuses)
+
+
+def print_summary(
+    prompt: PromptTemplate,
+    results: list[TurnEvalResult],
+    report_path: Path,
+) -> None:
+    passed, total = count_passed_cases(results)
+    print(f"\nИтог для {prompt.prompt_id}@{prompt.version}: {passed}/{total}")
+    print(f"Отчет: {report_path}")
+
+
+def main() -> None:
+    try:
+        settings = Settings()
+    except ValidationError as error:
+        print("Ошибка конфигурации:")
+        for issue in error.errors():
+            field = ".".join(str(part) for part in issue["loc"])
+            print(f"- {field}: {issue['msg']}")
+        return
+
+    llm_client = LLMClient(settings)
+    summaries: dict[str, tuple[int, int]] = {}
+
+    try:
+        for version in PROMPT_VERSIONS:
+            prompt = get_support_chat_prompt(version)
+            chat_service = build_chat_service(
+                settings=settings,
+                llm_client=llm_client,
+                prompt=prompt,
+            )
+
+            print(f"\n=== {prompt.prompt_id}@{prompt.version} ===")
+            results = run_suite(chat_service)
+            report_path = save_report(settings, prompt, results)
+            print_summary(prompt, results, report_path)
+            summaries[version] = count_passed_cases(results)
+    finally:
+        llm_client.close()
+
+    print("\nСравнение автоматических проверок:")
+    for version, (passed, total) in summaries.items():
+        print(f"- {version}: {passed}/{total} сценариев")
+
+
+if __name__ == "__main__":
+    main()
