@@ -266,7 +266,9 @@ class LLMClient:
             text=choice.message.content,
             refusal=choice.message.refusal,
             model=response.model,
-            finish_reason=choice.finish_reason,
+            finish_reason=(
+                choice.finish_reason
+            ),
             prompt_tokens=(
                 usage.prompt_tokens if usage is not None else None
             ),
