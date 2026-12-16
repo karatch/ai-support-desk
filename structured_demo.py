@@ -116,19 +116,46 @@ def main() -> None:
         return
 
     llm_client = LLMClient(settings)
+    # try:
+    #     result = llm_client.generate_structured(
+    #         messages=build_messages(user_text),
+    #         schema_name=SUPPORT_REQUEST_SCHEMA_NAME,
+    #         schema=SUPPORT_REQUEST_SCHEMA,
+    #     )
+    # except LLMClientError as error:
+    #     print(f"Не удалось проанализировать обращение: {error}")
+    #     return
+    # finally:
+    #     llm_client.close()
+    #
+    # print_result(result)
+
     try:
         result = llm_client.generate_structured(
             messages=build_messages(user_text),
             schema_name=SUPPORT_REQUEST_SCHEMA_NAME,
             schema=SUPPORT_REQUEST_SCHEMA,
         )
+        analysis = parse_result(result)
     except LLMClientError as error:
-        print(f"Не удалось проанализировать обращение: {error}")
+        print(f"Не удалось обратиться к модели: {error}")
+        return
+    except ModelRefusalError as error:
+        print(f"Модель отказалась анализировать обращение: {error}")
+        return
+    except IncompleteStructuredResultError as error:
+        print(f"Получен незавершенный ответ: {error}")
+        return
+    except StructuredResultValidationError as error:
+        print(f"Ответ не прошел проверку: {error}")
+        return
+    except StructuredResultError as error:
+        print(f"Не удалось обработать результат: {error}")
         return
     finally:
         llm_client.close()
 
-    print_result(result)
+    print_result(analysis, result)
 
 
 if __name__ == "__main__":

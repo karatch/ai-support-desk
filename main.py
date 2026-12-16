@@ -37,10 +37,6 @@ def main() -> None:
         history_policy=history_policy,
         summary_service=summary_service,
     )
-    # chat_service = ChatService(
-    #     llm_client=llm_client,
-    #     history_policy=history_policy,
-    # )
 
     try:
         run_console(
