@@ -12,6 +12,11 @@ from app.schemas.support_request import (
 
 from app.models.support_request import SupportRequestAnalysis
 
+from app.models.support_request_validation import (
+    SupportRequestSemanticError,
+    validate_support_request,
+)
+
 
 DEVELOPER_INSTRUCTION = """
 Проанализируй обращение клиента службы поддержки.
@@ -19,6 +24,8 @@ DEVELOPER_INSTRUCTION = """
 Не придумывай номер заказа, товар и другие отсутствующие факты.
 Определи категорию, срочность и недостающие сведения.
 """.strip()
+
+MAX_REPAIR_ATTEMPTS = 1
 
 class StructuredResultError(RuntimeError):
     pass
@@ -52,6 +59,25 @@ def build_messages(user_text: str) -> list[Message]:
         },
     ]
 
+def build_repair_messages(
+    user_text: str,
+    issues: tuple[str, ...],
+) -> list[Message]:
+    messages = build_messages(user_text)
+    issue_text = "\n".join(f"- {issue}" for issue in issues)
+
+    messages[0] = {
+        "role": "developer",
+        "content": (
+            f"{DEVELOPER_INSTRUCTION}\n\n"
+            "Предыдущий результат не прошел проверку.\n"
+            "Исправь перечисленные противоречия:\n"
+            f"{issue_text}"
+        ),
+    }
+    return messages
+
+
 def parse_result(
     result: LLMResult,
 ) -> SupportRequestAnalysis:
@@ -82,9 +108,41 @@ def parse_result(
         ) from error
 
 
+def request_analysis(
+        llm_client: LLMClient,
+        user_text: str,
+) -> tuple[SupportRequestAnalysis, LLMResult, int]:
+    messages = build_messages(user_text)
+
+    for repair_attempts in range(MAX_REPAIR_ATTEMPTS + 1):
+        result = llm_client.generate_structured(
+            messages=messages,
+            schema_name=SUPPORT_REQUEST_SCHEMA_NAME,
+            schema=SUPPORT_REQUEST_SCHEMA,
+        )
+        analysis = parse_result(result)
+
+        try:
+            validate_support_request(analysis, user_text)
+        except SupportRequestSemanticError as error:
+            if repair_attempts == MAX_REPAIR_ATTEMPTS:
+                raise
+
+            messages = build_repair_messages(
+                user_text,
+                error.issues,
+            )
+            continue
+
+        return analysis, result, repair_attempts
+
+    raise RuntimeError("Недостижимое состояние repair flow.")
+
+
 def print_result(
-    analysis: SupportRequestAnalysis,
-    result: LLMResult,
+        analysis: SupportRequestAnalysis,
+        result: LLMResult,
+        repair_attempts: int,
 ) -> None:
     print("\nПроверенный результат:")
     print(
@@ -98,6 +156,7 @@ def print_result(
     print(f"Причина завершения: {result.finish_reason}")
     print(f"Всего токенов: {result.total_tokens}")
     print(f"ID ответа: {result.response_id}")
+    print(f"Исправляющих запросов: {repair_attempts}")
 
 
 def main() -> None:
@@ -115,28 +174,20 @@ def main() -> None:
         print("Обращение не должно быть пустым.")
         return
 
-    llm_client = LLMClient(settings)
+    # llm_client = LLMClient(settings)
     # try:
     #     result = llm_client.generate_structured(
     #         messages=build_messages(user_text),
     #         schema_name=SUPPORT_REQUEST_SCHEMA_NAME,
     #         schema=SUPPORT_REQUEST_SCHEMA,
     #     )
-    # except LLMClientError as error:
-    #     print(f"Не удалось проанализировать обращение: {error}")
-    #     return
-    # finally:
-    #     llm_client.close()
-    #
-    # print_result(result)
-
+    #     analysis = parse_result(result)
+    llm_client = LLMClient(settings)
     try:
-        result = llm_client.generate_structured(
-            messages=build_messages(user_text),
-            schema_name=SUPPORT_REQUEST_SCHEMA_NAME,
-            schema=SUPPORT_REQUEST_SCHEMA,
+        analysis, result, repair_attempts = request_analysis(
+            llm_client,
+            user_text,
         )
-        analysis = parse_result(result)
     except LLMClientError as error:
         print(f"Не удалось обратиться к модели: {error}")
         return
@@ -149,13 +200,19 @@ def main() -> None:
     except StructuredResultValidationError as error:
         print(f"Ответ не прошел проверку: {error}")
         return
+    except SupportRequestSemanticError as error:
+        print("Результат не прошел смысловую проверку:")
+        for issue in error.issues:
+            print(f"- {issue}")
+        return
     except StructuredResultError as error:
         print(f"Не удалось обработать результат: {error}")
         return
     finally:
         llm_client.close()
 
-    print_result(analysis, result)
+    # print_result(analysis, result)
+    print_result(analysis, result, repair_attempts)
 
 
 if __name__ == "__main__":
