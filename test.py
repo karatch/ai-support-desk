@@ -1,41 +1,27 @@
-import json
+from dataclasses import dataclass
+from enum import StrEnum
 
-MAX_ATTEMPTS = 1
+from app.models.support_request import SupportCategory, Urgency
+from app.services.support_request_analyzer import (
+    SupportRequestResult,
+)
 
 
-def request_valid_analysis(client, messages, schema_name, schema, validator):
-    request_messages = messages
-    for attempt in range(MAX_ATTEMPTS + 1):
-        result = client.generate_structured(
-            messages=request_messages,
-            schema_name=schema_name,
-            schema=schema
-        )
-        if not result.refusal is None:
-            raise ValueError
-        if result.finish_reason != "stop":
-            raise ValueError
-        if not isinstance(result.text, str) or not result.text.strip():
-            raise ValueError
+MIN_AUTOMATIC_CONFIDENCE = 0.75
 
-        try:
-            payload = json.loads(result.text)
-        except:
-            raise ValueError
-        if not isinstance(payload, dict):
-            raise ValueError
 
-        issues = validator(payload)
-        if not issues:
-            return payload, attempt
+class ReviewReason(StrEnum):
+    LOW_CONFIDENCE = "low_confidence"
+    HIGH_URGENCY = "high_urgency"
+    UNKNOWN_CATEGORY = "unknown_category"
+    REPAIRED_RESULT = "repaired_result"
 
-        if attempt == 1:
-            raise ValueError
-        message = {
-            "role": "developer",
-            "content": (
-                "Исправь ошибки:\n- "
-                f"{'\n- '.join(issues)}"
-            ),
-        }
-        request_messages = [message, ]
+
+@dataclass(frozen=True)
+class SupportRequestDecision:
+    result: SupportRequestResult
+    requires_human_review: bool
+    review_reasons: tuple[ReviewReason, ...]
+
+
+print(type(ReviewReason.LOW_CONFIDENCE))

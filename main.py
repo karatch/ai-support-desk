@@ -13,6 +13,8 @@ from app.services.conversation_summary_service import (
     ConversationSummaryService,
 )
 
+from app.services.support_request_analyzer import SupportRequestAnalyzer
+
 
 def main() -> None:
     try:
@@ -36,10 +38,12 @@ def main() -> None:
         history_policy=history_policy,
         summary_service=summary_service,
     )
+    request_analyzer = SupportRequestAnalyzer(llm_client)
 
     try:
         run_console(
             chat_service,
+            request_analyzer,
             app_env=settings.app_env,
             configured_model=settings.model,
         )
