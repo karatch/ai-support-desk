@@ -45,7 +45,6 @@ class OrderStatusAnswer:
     total_tokens: int | None
     response_ids: tuple[str, ...]
 
-
 class OrderStatusAssistant:
     def __init__(self, llm_client: LLMClient) -> None:
         self._llm_client = llm_client

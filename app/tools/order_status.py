@@ -34,6 +34,7 @@ ORDER_DATA: dict[str, OrderStatus] = {
     "8041": OrderStatus.IN_TRANSIT,
     "7718": OrderStatus.DELIVERED,
     "9912": OrderStatus.READY_FOR_PICKUP,
+    "1234": OrderStatus.PROCESSING,
 }
 
 
